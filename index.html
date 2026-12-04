@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pingu's Adventure 2046</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="script.js" defer></script>
+</head>
+<body>
+
+    <header>
+        <h1>🐧 Pingu's Adventure 2046</h1>
+        <p>Help Pingu explore the future!</p>
+    </header>
+
+    <div class="theme-switch">
+        <button id="dayBtn">☀️ Day</button>
+        <button id="nightBtn" class="active">🌙 Night</button>
+        <button id="soundBtn">🔊 Sound: ON</button>
+    </div>
+
+    <div class="game-info">
+        <span>⭐ Score: <b id="score">0</b></span>
+        <span>🪙 Coins: <b id="coins">0</b>/4</span>
+        <span>🏆 Level: <b id="level">1</b>/5</span>
+        <span>📏 Size <meter id="sizeMeter" min="0" max="2" low="0.5" high="1.5" optimum="2" value="1"></meter></span>
+        <span>🧊 <progress id="freezeBar" max="240" value="240"></progress></span>
+    </div>
+
+    <div id="game" class="level1">
+        <div id="world">
+            <div id="player">🐧</div>
+        </div>
+    </div>
+
+    <div class="controls">
+        <button id="left">⬅️</button>
+        <button id="jump">⬆️ JUMP</button>
+        <button id="right">➡️</button>
+        <button id="fireBtn">❄️ x3</button>
+        <button id="freezeBtn">🧊 STOP</button>
+    </div>
+
+    <p id="message">Collect all coins and reach the door!</p>
+
+    <p class="html-legend">
+        🧩 Built from real HTML: <code>&lt;button&gt;</code> platforms ·
+        <code>&lt;input type="range"&gt;</code> moving platforms (drag them!) ·
+        <code>&lt;input type="checkbox"&gt;</code> switch ·
+        <code>&lt;textarea&gt;</code> wall · <code>&lt;hr&gt;</code> ground ·
+        <code>&lt;a&gt;</code> door · <code>&lt;meter&gt;</code> size ·
+        <code>&lt;progress&gt;</code> freeze ·
+        <code>&lt;kbd&gt;</code> code boxes · <code>&lt;code&gt;</code> languages ·
+        <code>&lt;time&gt;</code> bomb timers
+    </p>
+
+    <div class="actions">
+        <button id="restart">🔄 Retry Level</button>
+        <a class="home" href="start.html">🏠 Home</a>
+        <button id="nextLevel" hidden>➡️ Next Level</button>
+    </div>
+
+</body>
+</html>

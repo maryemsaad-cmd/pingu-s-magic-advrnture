@@ -1,0 +1,2453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pingu's Adventure 2046</title>
+    <style>
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+}
+
+body {
+    min-height: 100vh;
+    min-height: 100dvh;
+    font-family: Arial, sans-serif;
+    text-align: center;
+    color: white;
+    background: linear-gradient(135deg, #071b3a, #153d68);
+    padding: 20px;
+}
+
+header {
+    margin-bottom: 20px;
+}
+
+header h1 {
+    font-size: 30px;
+    margin-bottom: 8px;
+}
+
+.game-info {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 25px;
+    margin-bottom: 15px;
+    font-size: 18px;
+}
+
+/* ---------- GAME AREA ---------- */
+
+/* The white frame is a box-shadow (not a border) so that the
+   inner width is exactly the width the JS uses to scale the world. */
+#game {
+    width: min(900px, calc(100% - 8px));
+    aspect-ratio: 2 / 1;
+    margin: 4px auto;
+    overflow: hidden;
+    position: relative;
+    border-radius: 15px;
+    box-shadow: 0 0 0 4px white;
+    background: linear-gradient(#78d8f5, #d8f7ff);
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+}
+
+#world {
+    position: absolute;
+    width: 900px;
+    height: 450px;
+    left: 0;
+    top: 0;
+    transform-origin: top left;
+}
+
+#player {
+    position: absolute;
+    width: 44px;
+    height: 52px;
+    left: 50px;
+    top: 358px;
+    font-size: 42px;
+    line-height: 52px;
+    text-align: center;
+    z-index: 10;
+}
+
+.platform {
+    position: absolute;
+    height: 18px;
+    border-radius: 10px;
+    background: #287a48;
+    border: 3px solid #174c30;
+}
+
+.ground {
+    height: 40px;
+    background: #45a85b;
+    border-radius: 0;
+    border: none;
+    border-top: 5px solid #24733b;
+}
+
+.coin {
+    position: absolute;
+    width: 30px;
+    height: 30px;
+    font-size: 25px;
+    line-height: 30px;
+    text-align: center;
+    z-index: 5;
+}
+
+.obstacle {
+    position: absolute;
+    width: 38px;
+    height: 42px;
+    font-size: 32px;
+    line-height: 42px;
+    text-align: center;
+    z-index: 4;
+}
+
+#door {
+    position: absolute;
+    width: 45px;
+    height: 55px;
+    font-size: 42px;
+    line-height: 55px;
+    text-align: center;
+    z-index: 3;
+}
+
+/* ---------- CONTROLS ---------- */
+
+.controls {
+    display: flex;
+    justify-content: center;
+    gap: 20px;
+    margin: 20px auto;
+}
+
+button {
+    padding: 12px 22px;
+    border: none;
+    border-radius: 10px;
+    background: #ffbd39;
+    color: #17233c;
+    font-size: 17px;
+    font-weight: bold;
+    cursor: pointer;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+}
+
+@media (hover: hover) {
+    button:hover {
+        background: #ffe08a;
+    }
+
+    #nextLevel:hover {
+        background: #9af0b8;
+    }
+}
+
+button:active {
+    transform: scale(0.95);
+}
+
+#message {
+    min-height: 28px;
+    margin: 12px;
+    font-size: 18px;
+    font-weight: bold;
+}
+
+.actions {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+#nextLevel {
+    background: #65df91;
+}
+
+/* hidden attribute must win over display rules */
+[hidden] {
+    display: none !important;
+}
+
+/* ---------- LEVEL THEMES ---------- */
+/* #game.levelN is more specific than #game, so no !important needed */
+
+#game.level1 {
+    background: linear-gradient(#78d8f5, #d8f7ff);
+}
+
+#game.level2 {
+    background: linear-gradient(#f7b8d8, #fff0f7);
+}
+
+#game.level3 {
+    background: linear-gradient(#70bd83, #d5f5b8);
+}
+
+#game.level4 {
+    background: linear-gradient(#101b48, #52618c);
+}
+
+#game.level5 {
+    background: linear-gradient(#ffb4a2, #fff0a8);
+}
+
+/* ---------- CELEBRATION ---------- */
+
+.celebrate {
+    animation: celebration 0.5s infinite alternate;
+}
+
+.confetti {
+    position: absolute;
+    top: -15px;
+    width: 9px;
+    height: 13px;
+    z-index: 20;
+    animation: fall 3s linear forwards;
+}
+
+@keyframes fall {
+    to {
+        transform: translateY(470px) rotate(720deg);
+    }
+}
+
+@keyframes celebration {
+    from {
+        filter: brightness(1);
+    }
+    to {
+        filter: brightness(1.3);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .celebrate {
+        animation: none;
+    }
+}
+
+/* ---------- MOBILE ---------- */
+
+@media (max-width: 600px) {
+    body {
+        padding: 10px;
+    }
+
+    header h1 {
+        font-size: 23px;
+    }
+
+    .game-info {
+        gap: 12px;
+        font-size: 14px;
+    }
+
+    button {
+        padding: 12px 15px;
+    }
+}
+
+/* ===== DESIGN UPGRADE ===== */
+body { background: linear-gradient(#040a1f, #0b2450 55%, #1c5a86); overflow-x: hidden; }
+
+body::before {
+    content: ""; position: fixed; left: -20%; top: 0; width: 140%; height: 45vh;
+    filter: blur(50px); opacity: .35; pointer-events: none; z-index: 0;
+    background: linear-gradient(90deg, #00ffa6, #3d8bff, #b05cff, #00ffa6);
+    background-size: 300% 100%; animation: aurora 14s linear infinite;
+}
+@keyframes aurora { to { background-position: 300% 0; } }
+
+header, .game-info, .controls, #message, .actions { position: relative; z-index: 1; }
+
+header h1 {
+    color: #ffe08a;
+    background: linear-gradient(90deg, #ffe08a, #7fe3ff, #ffe08a);
+    background-size: 200% auto; -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent; animation: shine 5s linear infinite;
+}
+@keyframes shine { to { background-position: 200% center; } }
+header p { color: #bfe6ff; }
+
+.game-info span {
+    padding: 6px 16px; border-radius: 999px;
+    background: rgba(255, 255, 255, .12); border: 1px solid rgba(255, 255, 255, .35);
+}
+
+#game { box-shadow: 0 0 0 4px white, 0 14px 40px rgba(0, 0, 0, .55); }
+
+.platform { background: linear-gradient(#3fc46f, #287a48); box-shadow: 0 4px 8px rgba(0, 0, 0, .25); }
+.ground { background: linear-gradient(#58c86c, #3a9650); box-shadow: none; }
+#player { filter: drop-shadow(0 4px 3px rgba(0, 0, 0, .3)); }
+.coin { filter: drop-shadow(0 0 6px rgba(255, 215, 0, .9)); }
+
+button, .home {
+    box-shadow: 0 4px 0 #c98f12;
+}
+.controls button { min-width: 72px; font-size: 20px; border-radius: 14px; }
+#nextLevel { box-shadow: 0 4px 0 #3da666; }
+button:active, .home:active { transform: translateY(3px); box-shadow: 0 1px 0 #c98f12; }
+
+.home {
+    display: inline-block; padding: 12px 22px; border-radius: 10px;
+    background: #7fd6ff; color: #17233c; font-size: 17px; font-weight: bold;
+    text-decoration: none; box-shadow: 0 4px 0 #3d8fb8;
+}
+.home:hover { background: #b3e8ff; }
+
+#message {
+    display: inline-block; min-width: 260px; padding: 8px 20px;
+    border-radius: 999px; background: rgba(7, 27, 58, .65);
+    border: 1px solid rgba(255, 255, 255, .3);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    body::before, header h1 { animation: none; }
+}
+
+.fireball {
+    position: absolute; width: 26px; height: 26px;
+    font-size: 22px; line-height: 26px; text-align: center;
+    z-index: 6; pointer-events: none;
+    filter: drop-shadow(0 0 6px #ff9a1f);
+}
+
+/* ===== NIGHT THEME ===== */
+#game.level1 { background: linear-gradient(#050b24, #14276b); }  /* midnight blue */
+#game.level2 { background: linear-gradient(#1a0b3b, #5a2a82); }  /* purple night  */
+#game.level3 { background: linear-gradient(#04201f, #0f5b4f); }  /* forest night  */
+#game.level4 { background: linear-gradient(#02040f, #1b2a5c); }  /* deep space    */
+#game.level5 { background: linear-gradient(#1a0508, #6b1a2a); }  /* red night     */
+
+/* stars */
+#game::before {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background-image:
+        radial-gradient(1.5px 1.5px at 20px 30px, #fff, transparent),
+        radial-gradient(1px 1px at 90px 70px, #fff, transparent),
+        radial-gradient(1.5px 1.5px at 160px 20px, #fff3b0, transparent),
+        radial-gradient(1px 1px at 60px 110px, #fff, transparent),
+        radial-gradient(1px 1px at 130px 120px, #cfe8ff, transparent);
+    background-size: 200px 140px;
+    opacity: .85;
+}
+
+/* moon */
+#game::after {
+    content: ""; position: absolute; z-index: 0; pointer-events: none;
+    right: 6%; top: 8%; width: 5.5%; aspect-ratio: 1; border-radius: 50%;
+    background: #fff7d1; box-shadow: 0 0 25px 6px rgba(255, 247, 209, .55);
+}
+#game.level5::after { background: #ffb199; box-shadow: 0 0 25px 6px rgba(255, 120, 90, .5); }
+#world { z-index: 1; }
+
+/* night colors for platforms */
+.platform { background: linear-gradient(#4a8fb8, #2a5578); border-color: #163349; }
+.ground { background: linear-gradient(#2f7a5d, #1d4a3a); border-top-color: #58d6a5; }
+
+/* ===== THEME SWITCH (day / night) ===== */
+.theme-switch { display: flex; justify-content: center; gap: 10px; margin-bottom: 14px; position: relative; z-index: 1; }
+.theme-switch button { padding: 8px 18px; font-size: 15px; border-radius: 999px; box-shadow: none; }
+.theme-switch button:not(.active) { background: rgba(255, 255, 255, .18); color: white; }
+.theme-switch button.active { background: #ffbd39; color: #17233c; }
+body.day .theme-switch button:not(.active) { background: rgba(255, 255, 255, .55); color: #12304d; }
+
+/* ===== DAY THEME ===== */
+body.day { background: linear-gradient(135deg, #5ec2ff, #cdeeff); color: #12304d; }
+body.day::before { opacity: 0; }
+body.day header h1 { background-image: linear-gradient(90deg, #ff8a00, #e0245e, #ff8a00); }
+body.day header p { color: #1d4e7a; }
+body.day .game-info span { background: rgba(255, 255, 255, .65); border-color: rgba(0, 0, 0, .15); }
+body.day #message { background: rgba(255, 255, 255, .75); border-color: rgba(0, 0, 0, .15); color: #12304d; }
+
+body.day #game.level1 { background: linear-gradient(#78d8f5, #d8f7ff); }
+body.day #game.level2 { background: linear-gradient(#f7b8d8, #fff0f7); }
+body.day #game.level3 { background: linear-gradient(#70bd83, #d5f5b8); }
+body.day #game.level4 { background: linear-gradient(#8fb4ff, #e3ecff); }
+body.day #game.level5 { background: linear-gradient(#ffb4a2, #fff0a8); }
+body.day #game::before { opacity: 0; }
+body.day #game::after { background: #ffd54a; box-shadow: 0 0 25px 8px rgba(255, 200, 0, .6); }
+
+body.day .platform { background: linear-gradient(#3fc46f, #287a48); border-color: #174c30; }
+body.day .ground { background: linear-gradient(#58c86c, #3a9650); border-top-color: #24733b; }
+
+/* ===== SOUND BUTTON ===== */
+.theme-switch { flex-wrap: wrap; }
+
+/* ===== FIRE RING ===== */
+.fire-ring {
+    position: absolute; width: 40px;
+    border: 6px solid #ff8a1f; border-radius: 50%;
+    box-shadow: 0 0 14px 4px rgba(255, 120, 0, .8), inset 0 0 12px rgba(255, 200, 60, .8);
+    z-index: 6; pointer-events: none;
+    animation: ringFlicker .25s infinite alternate;
+}
+.fire-ring::before {
+    content: "🔥"; position: absolute; top: -22px; left: 50%;
+    transform: translateX(-50%); font-size: 22px;
+}
+@keyframes ringFlicker { from { filter: brightness(1); } to { filter: brightness(1.5); } }
+@media (prefers-reduced-motion: reduce) { .fire-ring { animation: none; } }
+
+/* ===== FLYING FIRE RING (level 5) ===== */
+.sky-ring { border-width: 7px; }
+.sky-ring::before { top: -14px; }
+.sky-ring::after {
+    content: "🔥"; position: absolute; bottom: -14px; left: 50%;
+    transform: translateX(-50%); font-size: 22px;
+}
+.sky-ring.passed { border-color: #ffd54a; box-shadow: 0 0 22px 8px rgba(255, 213, 74, .9), inset 0 0 14px rgba(255, 240, 150, .9); }
+
+/* ===== SIZE POWER-UPS ===== */
+.powerup {
+    position: absolute; width: 30px; height: 30px;
+    font-size: 26px; line-height: 30px; text-align: center;
+    z-index: 5; animation: bob 1s ease-in-out infinite alternate;
+}
+.powerup.grow { filter: drop-shadow(0 0 7px rgba(80, 200, 255, .95)); }
+.powerup.shrink { filter: drop-shadow(0 0 7px rgba(200, 110, 255, .95)); }
+@keyframes bob { to { transform: translateY(-5px); } }
+
+#player.blink { animation: blink .12s steps(2) infinite; }
+@keyframes blink { 50% { opacity: .25; } }
+
+@media (prefers-reduced-motion: reduce) {
+    .powerup { animation: none; }
+    #player.blink { animation: none; opacity: .6; }
+}
+
+/* ===== FREEZE BUTTON ===== */
+#freezeBtn { background: #9be7ff; box-shadow: 0 4px 0 #3d9bc0; min-width: 96px; }
+#freezeBtn:disabled { background: #8a9bb0; box-shadow: 0 4px 0 #5d6b7c; cursor: default; opacity: .7; }
+@media (hover: hover) { #freezeBtn:not(:disabled):hover { background: #c9f2ff; } }
+
+/* frozen moving things turn icy blue */
+#game.frozen .obstacle,
+#game.frozen .fireball,
+#game.frozen .platform:not(.ground) {
+    filter: saturate(.3) brightness(1.4) drop-shadow(0 0 6px #9be7ff);
+}
+#game.frozen { box-shadow: 0 0 0 4px #9be7ff, 0 0 30px rgba(155, 231, 255, .7); }
+@media (max-width: 600px) { .controls { gap: 8px; } .controls button { min-width: 64px; } #freezeBtn { min-width: 84px; } }
+
+/* ===== REAL HTML ELEMENTS AS GAME PARTS ===== */
+
+/* <hr> ground and <button> platforms: reset browser defaults */
+#world .platform { padding: 0; margin: 0; font: inherit; pointer-events: none; display: block; }
+#world hr.ground { width: 900px; }
+#world button.platform { cursor: default; transition: filter .1s, box-shadow .1s; }
+#world button.platform.pressed {
+    filter: brightness(1.25);
+    box-shadow: inset 0 4px 6px rgba(0, 0, 0, .35), 0 0 12px rgba(255, 255, 255, .45);
+}
+
+/* <input type="range">: the thumb is the platform, the track shows its path */
+#world input.slider {
+    -webkit-appearance: none; appearance: none;
+    height: 18px; background: none; border: none; box-shadow: none;
+    pointer-events: auto; cursor: grab; touch-action: none; z-index: 2;
+}
+#world input.slider:active { cursor: grabbing; }
+#world input.slider::-webkit-slider-runnable-track {
+    height: 18px; background: repeating-linear-gradient(90deg, rgba(255,255,255,.35) 0 8px, transparent 8px 16px) center / 100% 3px no-repeat;
+}
+#world input.slider::-moz-range-track {
+    height: 3px; background: repeating-linear-gradient(90deg, rgba(255,255,255,.35) 0 8px, transparent 8px 16px);
+}
+#world input.slider::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: var(--thumb); height: 18px; border-radius: 10px;
+    background: linear-gradient(#ffd36b, #e09a1a); border: 3px solid #8a5a07;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, .3);
+}
+#world input.slider::-moz-range-thumb {
+    width: var(--thumb); height: 18px; border-radius: 10px; box-sizing: border-box;
+    background: linear-gradient(#ffd36b, #e09a1a); border: 3px solid #8a5a07;
+}
+#game.frozen input.slider { filter: saturate(.3) brightness(1.4) drop-shadow(0 0 6px #9be7ff); }
+
+/* <textarea> wall made of 🧱 text */
+#world textarea.wall {
+    position: absolute; height: 710px; resize: none; overflow: hidden;
+    padding: 0; border: 2px solid #7a2e12; border-radius: 4px;
+    background: #7a2e12; color: #000;
+    font-size: 13px; line-height: 17px; text-align: center;
+    pointer-events: none; z-index: 3;
+    transform-origin: bottom; transition: transform .6s ease-in, opacity .6s;
+}
+#world textarea.wall.open { transform: scaleY(0); opacity: 0; }
+
+/* <input type="checkbox"> switch */
+#world input.switch {
+    position: absolute; width: 26px; height: 26px; margin: 0;
+    accent-color: #3fd17a; pointer-events: none; z-index: 5;
+    filter: drop-shadow(0 0 6px rgba(255, 255, 120, .9));
+    animation: bob 1s ease-in-out infinite alternate;
+}
+#world input.switch:checked { animation: none; filter: drop-shadow(0 0 6px rgba(63, 209, 122, .9)); }
+
+/* <a> door */
+#door { text-decoration: none; }
+
+/* Pingu picture (when PINGU_IMAGE is set) */
+#player img { width: 100%; height: 100%; object-fit: contain; display: block; }
+
+/* <meter> and <progress> in the info bar */
+.game-info meter, .game-info progress { width: 70px; height: 12px; vertical-align: middle; }
+.game-info progress { accent-color: #9be7ff; }
+
+.html-legend {
+    position: relative; z-index: 1; max-width: 900px; margin: 0 auto 14px;
+    font-size: 13px; line-height: 1.7; opacity: .85;
+}
+.html-legend code {
+    background: rgba(255, 255, 255, .14); padding: 1px 6px; border-radius: 6px; white-space: nowrap;
+}
+body.day .html-legend code { background: rgba(0, 0, 0, .08); }
+
+/* ===== COMPUTER SCIENCE BACKGROUND ===== */
+/* circuit board pattern (inline SVG, no image files needed) */
+body {
+    background: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='160'%20height='160'%20fill='none'%20stroke='%233fd3ff'%20stroke-opacity='.13'%20stroke-width='2'%3E%3Cpath%20d='M0%2040H50L70%2060H120V20H160'/%3E%3Cpath%20d='M20%20160V110L40%2090H90V40'/%3E%3Cpath%20d='M90%20160V130H140L160%20110'/%3E%3Cpath%20d='M0%20130H40'/%3E%3Cpath%20d='M120%2060L140%2080V100'/%3E%3Cpath%20d='M50%200V20H80'/%3E%3Cg%20fill='%233fd3ff'%20fill-opacity='.13'%3E%3Ccircle%20cx='90'%20cy='40'%20r='4'/%3E%3Ccircle%20cx='40'%20cy='130'%20r='4'/%3E%3Ccircle%20cx='140'%20cy='100'%20r='4'/%3E%3Ccircle%20cx='80'%20cy='20'%20r='4'/%3E%3Ccircle%20cx='50'%20cy='40'%20r='3'/%3E%3Ccircle%20cx='140'%20cy='130'%20r='3'/%3E%3C/g%3E%3Crect%20x='100'%20y='92'%20width='22'%20height='16'%20rx='2'%20fill='%233fd3ff'%20fill-opacity='0.065'/%3E%3C/svg%3E") 0 0 / 160px 160px, linear-gradient(#040a1f, #0b2450 55%, #1c5a86);
+    background-attachment: fixed;
+}
+body.day {
+    background: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='160'%20height='160'%20fill='none'%20stroke='%230b4f7a'%20stroke-opacity='.10'%20stroke-width='2'%3E%3Cpath%20d='M0%2040H50L70%2060H120V20H160'/%3E%3Cpath%20d='M20%20160V110L40%2090H90V40'/%3E%3Cpath%20d='M90%20160V130H140L160%20110'/%3E%3Cpath%20d='M0%20130H40'/%3E%3Cpath%20d='M120%2060L140%2080V100'/%3E%3Cpath%20d='M50%200V20H80'/%3E%3Cg%20fill='%230b4f7a'%20fill-opacity='.10'%3E%3Ccircle%20cx='90'%20cy='40'%20r='4'/%3E%3Ccircle%20cx='40'%20cy='130'%20r='4'/%3E%3Ccircle%20cx='140'%20cy='100'%20r='4'/%3E%3Ccircle%20cx='80'%20cy='20'%20r='4'/%3E%3Ccircle%20cx='50'%20cy='40'%20r='3'/%3E%3Ccircle%20cx='140'%20cy='130'%20r='3'/%3E%3C/g%3E%3Crect%20x='100'%20y='92'%20width='22'%20height='16'%20rx='2'%20fill='%230b4f7a'%20fill-opacity='0.05'/%3E%3C/svg%3E") 0 0 / 160px 160px, linear-gradient(135deg, #5ec2ff, #cdeeff);
+    background-attachment: fixed;
+}
+
+/* circuits + stars inside the game */
+#game::before {
+    background-image:
+        radial-gradient(1.5px 1.5px at 20px 30px, #fff, transparent),
+        radial-gradient(1px 1px at 90px 70px, #fff, transparent),
+        radial-gradient(1.5px 1.5px at 160px 20px, #fff3b0, transparent),
+        radial-gradient(1px 1px at 60px 110px, #fff, transparent),
+        radial-gradient(1px 1px at 130px 120px, #cfe8ff, transparent),
+        url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='160'%20height='160'%20fill='none'%20stroke='%237fe3ff'%20stroke-opacity='.10'%20stroke-width='2'%3E%3Cpath%20d='M0%2040H50L70%2060H120V20H160'/%3E%3Cpath%20d='M20%20160V110L40%2090H90V40'/%3E%3Cpath%20d='M90%20160V130H140L160%20110'/%3E%3Cpath%20d='M0%20130H40'/%3E%3Cpath%20d='M120%2060L140%2080V100'/%3E%3Cpath%20d='M50%200V20H80'/%3E%3Cg%20fill='%237fe3ff'%20fill-opacity='.10'%3E%3Ccircle%20cx='90'%20cy='40'%20r='4'/%3E%3Ccircle%20cx='40'%20cy='130'%20r='4'/%3E%3Ccircle%20cx='140'%20cy='100'%20r='4'/%3E%3Ccircle%20cx='80'%20cy='20'%20r='4'/%3E%3Ccircle%20cx='50'%20cy='40'%20r='3'/%3E%3Ccircle%20cx='140'%20cy='130'%20r='3'/%3E%3C/g%3E%3Crect%20x='100'%20y='92'%20width='22'%20height='16'%20rx='2'%20fill='%237fe3ff'%20fill-opacity='0.05'/%3E%3C/svg%3E");
+    background-size: 200px 140px, 200px 140px, 200px 140px, 200px 140px, 200px 140px, 120px 120px;
+}
+body.day #game::before { opacity: 1; background-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='160'%20height='160'%20fill='none'%20stroke='%230b4f7a'%20stroke-opacity='.09'%20stroke-width='2'%3E%3Cpath%20d='M0%2040H50L70%2060H120V20H160'/%3E%3Cpath%20d='M20%20160V110L40%2090H90V40'/%3E%3Cpath%20d='M90%20160V130H140L160%20110'/%3E%3Cpath%20d='M0%20130H40'/%3E%3Cpath%20d='M120%2060L140%2080V100'/%3E%3Cpath%20d='M50%200V20H80'/%3E%3Cg%20fill='%230b4f7a'%20fill-opacity='.09'%3E%3Ccircle%20cx='90'%20cy='40'%20r='4'/%3E%3Ccircle%20cx='40'%20cy='130'%20r='4'/%3E%3Ccircle%20cx='140'%20cy='100'%20r='4'/%3E%3Ccircle%20cx='80'%20cy='20'%20r='4'/%3E%3Ccircle%20cx='50'%20cy='40'%20r='3'/%3E%3Ccircle%20cx='140'%20cy='130'%20r='3'/%3E%3C/g%3E%3Crect%20x='100'%20y='92'%20width='22'%20height='16'%20rx='2'%20fill='%230b4f7a'%20fill-opacity='0.045'/%3E%3C/svg%3E"); background-size: 120px 120px; }
+
+/* floating bits of code */
+#techBg { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
+#techBg span {
+    position: absolute; bottom: -40px; white-space: nowrap;
+    font-family: "Courier New", Consolas, monospace; font-weight: bold;
+    color: #7fe3ff; text-shadow: 0 0 8px rgba(127, 227, 255, .8);
+    animation: codeFloat linear infinite;
+}
+#techBg span:nth-child(3n) { color: #8dffb5; text-shadow: 0 0 8px rgba(141, 255, 181, .8); }
+#techBg span:nth-child(4n) { color: #ffd36b; text-shadow: 0 0 8px rgba(255, 211, 107, .7); }
+body.day #techBg span { color: #0b4f7a; text-shadow: none; }
+@keyframes codeFloat { to { transform: translateY(calc(-100vh - 80px)); } }
+#game { z-index: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+    #techBg span { animation: none; bottom: auto; }
+}
+
+/* ===== SNOWBALLS & EFFECTS ===== */
+.snowball {
+    position: absolute; width: 20px; height: 20px; font-size: 18px; line-height: 20px;
+    text-align: center; z-index: 8; pointer-events: none;
+    filter: drop-shadow(0 0 6px #bdf3ff); animation: spin .4s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.particle {
+    position: absolute; width: 16px; height: 16px; font-size: 14px; line-height: 16px;
+    text-align: center; z-index: 9; pointer-events: none;
+    animation: burst .6s ease-out forwards;
+}
+@keyframes burst { to { transform: translate(var(--dx), var(--dy)) scale(.3); opacity: 0; } }
+
+.pop-text {
+    position: absolute; width: 40px; text-align: center; z-index: 9; pointer-events: none;
+    font: bold 16px Arial, sans-serif; color: #ffe08a; text-shadow: 0 2px 0 #7a4d00, 0 0 6px #000;
+    animation: popUp .8s ease-out forwards;
+}
+@keyframes popUp { to { transform: translateY(-30px); opacity: 0; } }
+
+#game.shake { animation: shake .35s; }
+@keyframes shake {
+    20% { transform: translate(-6px, 2px); } 40% { transform: translate(5px, -3px); }
+    60% { transform: translate(-4px, 3px); } 80% { transform: translate(3px, -2px); }
+}
+
+#fireBtn { background: #e3f8ff; box-shadow: 0 4px 0 #8cc9de; min-width: 80px; }
+#fireBtn:disabled { background: #8a9bb0; box-shadow: 0 4px 0 #5d6b7c; cursor: default; opacity: .7; }
+@media (hover: hover) { #fireBtn:not(:disabled):hover { background: #ffffff; } }
+
+.controls { flex-wrap: wrap; }
+
+@media (prefers-reduced-motion: reduce) {
+    .snowball, .particle, .pop-text, #game.shake { animation-duration: .01s; }
+}
+
+/* ===== <kbd> CODE BOXES + <code> LANGUAGE LABELS ===== */
+#world kbd.code-box {
+    position: absolute; width: 34px; height: 34px; box-sizing: border-box;
+    display: flex; align-items: center; justify-content: center;
+    font: bold 20px "Courier New", Consolas, monospace; color: #3d5af1;
+    background: linear-gradient(#ffffff, #d6dbe4);
+    border: 2px solid #8a94a6; border-bottom-width: 6px; border-radius: 7px;
+    box-shadow: 0 0 12px rgba(127, 227, 255, .6);
+    z-index: 4; pointer-events: none;
+    animation: boxGlow 1.2s ease-in-out infinite alternate;
+}
+#world kbd.code-box.bump { animation: boxBump .25s ease-out; }
+@keyframes boxBump { 50% { transform: translateY(-10px); } }
+@keyframes boxGlow { to { box-shadow: 0 0 20px rgba(127, 227, 255, .95); } }
+
+#world code.lang-pop {
+    position: absolute; white-space: nowrap; z-index: 9; pointer-events: none;
+    padding: 4px 10px; border-radius: 8px;
+    font: bold 16px "Courier New", Consolas, monospace;
+    box-shadow: 0 3px 0 rgba(0, 0, 0, .35), 0 0 14px rgba(255, 255, 255, .5);
+    transform: translateX(-50%);
+    animation: langUp 1.4s ease-out forwards;
+}
+@keyframes langUp {
+    0% { transform: translate(-50%, 10px) scale(.4); opacity: 0; }
+    15% { transform: translate(-50%, -6px) scale(1.15); opacity: 1; }
+    70% { transform: translate(-50%, -40px) scale(1); opacity: 1; }
+    100% { transform: translate(-50%, -60px) scale(1); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+    #world kbd.code-box { animation: none; }
+    #world code.lang-pop { animation-duration: 1.4s; }
+}
+
+/* ===== BOMBS (level 3) ===== */
+.bomb {
+    position: absolute; width: 30px; height: 30px; font-size: 26px; line-height: 30px;
+    text-align: center; z-index: 6; pointer-events: none;
+    filter: drop-shadow(0 0 4px rgba(255, 90, 0, .7));
+}
+.bomb time {
+    position: absolute; top: -15px; left: 50%; transform: translateX(-50%);
+    font: bold 12px/14px "Courier New", monospace; color: #fff;
+    background: #ff3b3b; border-radius: 6px; padding: 0 5px;
+    box-shadow: 0 0 6px rgba(255, 59, 59, .9);
+}
+.bomb.blink { animation: bombBlink .15s steps(2) infinite; }
+@keyframes bombBlink { 50% { filter: brightness(2.2) drop-shadow(0 0 10px red); } }
+.bomb.boom { z-index: 9; animation: boom .6s ease-out forwards; }
+@keyframes boom {
+    0% { transform: scale(.6); }
+    60% { transform: scale(3.2); opacity: 1; }
+    100% { transform: scale(3.6); opacity: 0; }
+}
+#game.frozen .bomb { filter: saturate(.3) brightness(1.4) drop-shadow(0 0 6px #9be7ff); animation: none; }
+@media (prefers-reduced-motion: reduce) { .bomb.blink { animation: none; } }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>🐧 Pingu's Adventure 2046</h1>
+        <p>Help Pingu explore the future!</p>
+    </header>
+
+    <div class="theme-switch">
+        <button id="dayBtn">☀️ Day</button>
+        <button id="nightBtn" class="active">🌙 Night</button>
+        <button id="soundBtn">🔊 Sound: ON</button>
+    </div>
+
+    <div class="game-info">
+        <span>⭐ Score: <b id="score">0</b></span>
+        <span>🪙 Coins: <b id="coins">0</b>/4</span>
+        <span>🏆 Level: <b id="level">1</b>/5</span>
+        <span>📏 Size <meter id="sizeMeter" min="0" max="2" low="0.5" high="1.5" optimum="2" value="1"></meter></span>
+        <span>🧊 <progress id="freezeBar" max="240" value="240"></progress></span>
+    </div>
+
+    <div id="game" class="level1">
+        <div id="world">
+            <div id="player">🐧</div>
+        </div>
+    </div>
+
+    <div class="controls">
+        <button id="left">⬅️</button>
+        <button id="jump">⬆️ JUMP</button>
+        <button id="right">➡️</button>
+        <button id="fireBtn">❄️ x3</button>
+        <button id="freezeBtn">🧊 STOP</button>
+    </div>
+
+    <p id="message">Collect all coins and reach the door!</p>
+
+    <p class="html-legend">
+        🧩 Built from real HTML: <code>&lt;button&gt;</code> platforms ·
+        <code>&lt;input type="range"&gt;</code> moving platforms (drag them!) ·
+        <code>&lt;input type="checkbox"&gt;</code> switch ·
+        <code>&lt;textarea&gt;</code> wall · <code>&lt;hr&gt;</code> ground ·
+        <code>&lt;a&gt;</code> door · <code>&lt;meter&gt;</code> size ·
+        <code>&lt;progress&gt;</code> freeze ·
+        <code>&lt;kbd&gt;</code> code boxes · <code>&lt;code&gt;</code> languages ·
+        <code>&lt;time&gt;</code> bomb timers
+    </p>
+
+    <div class="actions">
+        <button id="restart">🔄 Retry Level</button>
+        <a class="home" href="start.html">🏠 Home</a>
+        <button id="nextLevel" hidden>➡️ Next Level</button>
+    </div>
+
+<script>
+"use strict";
+
+// ================================
+// 1. GET HTML ELEMENTS
+// ================================
+
+const player = document.getElementById("player");
+const world = document.getElementById("world");
+const game = document.getElementById("game");
+
+const scoreDisplay = document.getElementById("score");
+const coinsDisplay = document.getElementById("coins");
+const levelDisplay = document.getElementById("level");
+const message = document.getElementById("message");
+
+const leftButton = document.getElementById("left");
+const rightButton = document.getElementById("right");
+const jumpButton = document.getElementById("jump");
+const restartButton = document.getElementById("restart");
+const nextButton = document.getElementById("nextLevel");
+
+const requiredElements = {
+    player, world, game,
+    scoreDisplay, coinsDisplay, levelDisplay,
+    message, leftButton, rightButton,
+    jumpButton, restartButton, nextButton
+};
+
+for (const [name, element] of Object.entries(requiredElements)) {
+    if (!element) {
+        console.error("Missing HTML element:", name);
+    }
+}
+
+if (Object.values(requiredElements).some(element => !element)) {
+    throw new Error("Game stopped: check the HTML element IDs.");
+}
+
+console.log("🐧 Pingu's Adventure 2046 loaded successfully!");
+
+// ================================
+// 2. GAME SETTINGS
+// ================================
+
+const WORLD_WIDTH = 900;
+const WORLD_HEIGHT = 450;
+
+const PLAYER_WIDTH = 44;
+const PLAYER_HEIGHT = 52;
+
+const SPEED = 3.2;
+const GRAVITY = 0.55;
+const JUMP_POWER = -14.5;
+
+const STEP = 1000 / 60; // fixed timestep (60 updates per second)
+
+// Obstacle patrol speed for each level (pixels per frame)
+const OBSTACLE_SPEEDS = [0.5, 0.7, 0.9, 1.1, 1.4];
+
+// Moving platform speed for each level (0 = platforms don't move)
+const PLATFORM_SPEEDS = [0, 0.4, 0.6, 0.8, 1.0];
+
+// Rotation speed of fire spinners (radians per frame)
+const SPINNER_SPEED = 0.03;
+
+let x = 50;
+let y = 358;
+let velocityY = 0;
+
+let onGround = false;
+let finished = false;
+
+let score = 0;
+let collected = 0;
+let level = 1;
+let levelStartScore = 0;
+let gameComplete = false;
+
+let platforms = [];
+let coins = [];
+let obstacles = [];
+let door = null;
+let movers = [];
+let spinners = [];
+let rings = [];
+let skyRings = [];
+let standingOn = null;
+
+// Bonus points for jumping through a flying fire ring
+const SKY_RING_BONUS = 25;
+
+// ---------- SIZE POWER-UPS ----------
+// 🐟 fish = Pingu gets BIG, 🧪 potion = Pingu gets small
+// size: -1 = small, 0 = normal, 1 = big
+const SIZES = { "-1": 0.6, "0": 1, "1": 1.5 };
+let size = 0;
+let pw = PLAYER_WIDTH;   // current player width
+let ph = PLAYER_HEIGHT;  // current player height
+let invincible = 0;      // frames of safety after losing the big size
+let powerups = [];
+
+// ---------- REAL HTML ELEMENTS AS GAME PARTS ----------
+// walls = <textarea> walls, switches = <input type="checkbox"> that open them
+let walls = [];
+let switches = [];
+let pressedButton = null;
+
+// Put the path of the official KPS Pingu picture here (e.g. "pingu.png")
+// and it replaces the 🐧 emoji. Leave "" to keep the emoji.
+const PINGU_IMAGE = "";
+
+// ---------- SNOWBALLS, DOUBLE JUMP, EFFECTS ----------
+const SNOWBALLS_PER_LEVEL = 3;
+const SNOWBALL_SPEED = 7;
+const DOUBLE_JUMP_POWER = -11.5;
+const ENEMY_BONUS = 15;
+let ammo = SNOWBALLS_PER_LEVEL;
+let snowball = null;      // only one snowball flies at a time
+let facing = 1;           // 1 = right, -1 = left
+let canDoubleJump = true;
+const fireButton = document.getElementById("fireBtn");
+
+// ---------- CODE BOXES ----------
+// <kbd> boxes: Pingu jumps into them from below and a language pops out
+const BOX_SIZE = 34;
+const BOX_BONUS = 5;
+const LANGUAGES = [
+    { name: "JavaScript", bg: "#f7df1e", fg: "#222" },
+    { name: "HTML",       bg: "#e34f26", fg: "#fff" },
+    { name: "CSS",        bg: "#2965f1", fg: "#fff" },
+    { name: "C++",        bg: "#00599c", fg: "#fff" },
+    { name: "Python",     bg: "#3776ab", fg: "#ffd43b" },
+    { name: "Java",       bg: "#f89820", fg: "#fff" },
+    { name: "PHP",        bg: "#777bb4", fg: "#fff" },
+    { name: "C",          bg: "#a8b9cc", fg: "#1d2a3a" },
+    { name: "SQL",        bg: "#e38c00", fg: "#fff" },
+    { name: "TypeScript", bg: "#3178c6", fg: "#fff" },
+    { name: "C#",         bg: "#9b4f96", fg: "#fff" },
+    { name: "Go",         bg: "#00add8", fg: "#fff" },
+    { name: "Kotlin",     bg: "#7f52ff", fg: "#fff" },
+    { name: "Swift",      bg: "#f05138", fg: "#fff" },
+    { name: "Ruby",       bg: "#cc342d", fg: "#fff" }
+];
+let languageIndex = 0;
+let boxes = [];
+
+// ---------- BOMBS (level 3) ----------
+const BOMB_SIZE = 30;
+const BOMB_FUSE = 90;      // 1.5 seconds after landing
+const MAX_BOMBS = 3;
+let bombs = [];
+let bombTimer = 0;
+let bombCount = 0;
+
+const sizeMeter = document.getElementById("sizeMeter");
+const freezeBar = document.getElementById("freezeBar");
+
+// ---------- FREEZE (stop the moving things) ----------
+const FREEZE_FRAMES = 240; // 4 seconds
+let freezeLeft = 0;        // frames left while things are frozen
+let freezeUsed = false;    // one freeze per level
+const freezeButton = document.getElementById("freezeBtn");
+
+const keys = {
+    left: false,
+    right: false
+};
+
+// ================================
+// 3. LEVELS
+// ================================
+
+const levels = [
+    // LEVEL 1: easy (wide platforms, 2 obstacles)
+    {
+        platforms: [[150, 330, 150], [360, 260, 140], [580, 320, 140], [700, 200, 120]],
+        coins: [[200, 290], [405, 220], [630, 280], [745, 160]],
+        tip: "⌨️ Jump into the ? keys! 🔘 Platforms are <button>s · ❄️ X = snowball",
+        obstacles: [[500, 368, "❄️"], [760, 368, "☃️"]],
+        powerups: [[300, 378, "grow"], [460, 226, "shrink"]],
+        boxes: [[60, 260], [310, 240]]
+    },
+
+    // LEVEL 2: narrower platforms, 3 obstacles
+    {
+        platforms: [[110, 320, 110], [280, 250, 100, 30], [440, 190, 90], [600, 260, 90]],
+        coins: [[150, 280], [315, 210], [470, 150], [630, 220]],
+        tip: "🎚️ Moving platforms are sliders (<input type=range>): drag them!",
+        obstacles: [[250, 368, "🔥"], [520, 368, "❄️"], [740, 368, "☃️", 1]],
+        powerups: [[170, 378, "grow"], [505, 156, "shrink"]],
+        boxes: [[40, 250], [650, 140]]
+    },
+
+    // LEVEL 3: higher jumps, 4 obstacles
+    {
+        platforms: [[100, 310, 100], [265, 230, 80, 35], [410, 150, 80], [550, 240, 80, 35]],
+        coins: [[135, 270], [290, 190], [425, 110], [575, 200]],
+        tip: "💣 Watch out for bombs! Touch the ☑️ checkbox to open the <textarea> wall",
+        // a bomb every 120 frames (2 s): above Pingu, then on one of these spots
+        bombs: { every: 120, spots: [180, 610, 330, 760] },
+        obstacles: [[230, 368, "🔥"], [420, 368, "❄️"], [695, 368, "🌵", 1], [795, 368, "☃️", 1]],
+        // wall: [x, width]   switch: [x, y, wall number]
+        walls: [[494, 18]],
+        switches: [[462, 124, 0]],
+        powerups: [[330, 378, "grow"], [168, 276, "shrink"]],
+        boxes: [[30, 250], [700, 280]]
+    },
+
+    // LEVEL 4: small platforms, obstacle on a platform, double obstacle at the end
+    {
+        platforms: [[90, 330, 80], [255, 250, 70, 20], [410, 170, 70, 20], [560, 250, 110]],
+        coins: [[115, 290], [275, 210], [430, 130], [575, 210]],
+        tip: "🎚️ Drag the slider platforms to help Pingu!",
+        obstacles: [
+            [220, 368, "🔥"], [500, 368, "❄️", 1], [630, 208, "🌵", 1],
+            [735, 368, "☃️", 1], [795, 368, "🔥", 1]
+        ],
+        powerups: [[330, 378, "grow"], [142, 296, "shrink"]],
+        boxes: [[20, 250], [720, 150]]
+    },
+
+    // LEVEL 5: tiny platforms, big gaps, obstacle on a platform, triple obstacle before the door
+    {
+        platforms: [[36, 320, 70], [240, 230, 60, 20], [390, 140, 60, 20], [530, 240, 140]],
+        coins: [[56, 280], [255, 190], [405, 100], [540, 200]],
+        tip: "🔥 Last level! Jump through the flying fire ring!",
+        obstacles: [
+            [180, 368, "🌵", 1], [330, 368, "❄️", 1], [625, 198, "🔥", 1],
+            [750, 368, "🔥", 1], [775, 368, "❄️", 1], [805, 368, "☃️", 1]
+        ],
+        spinners: [[340, 110, 3]],
+        rings: [[705, 410, 110]],
+        // flying fire ring high in the sky: jump through its middle!
+        skyRings: [[185, 14, 156]],
+        powerups: [[470, 378, "grow"], [640, 378, "shrink"]],
+        boxes: [[460, 290]]
+    }
+];
+
+// ================================
+// 4. RESPONSIVE GAME WORLD
+// ================================
+
+function resizeWorld() {
+    const scale = game.clientWidth / WORLD_WIDTH;
+    world.style.transform = `scale(${scale})`;
+}
+
+window.addEventListener("resize", resizeWorld);
+
+// ================================
+// 5. CREATE GAME ELEMENTS
+// ================================
+
+function createElement(tag, className, left, top, width, emoji) {
+    const element = document.createElement(tag);
+
+    element.className = className;
+    element.style.left = left + "px";
+    element.style.top = top + "px";
+
+    if (width !== null) {
+        element.style.width = width + "px";
+    }
+
+    if (emoji) {
+        element.textContent = emoji;
+    }
+
+    world.appendChild(element);
+
+    return element;
+}
+
+// ================================
+// 6. LOAD LEVEL
+// ================================
+
+function loadLevel() {
+    levelStartScore = score;
+    finished = false;
+    collected = 0;
+
+    x = 50;
+    y = 358;
+    velocityY = 0;
+    onGround = false;
+
+    keys.left = false;
+    keys.right = false;
+
+    // new snowballs and double jump for every level
+    ammo = SNOWBALLS_PER_LEVEL;
+    snowball = null;
+    facing = 1;
+    canDoubleJump = true;
+    player.style.transform = "";
+    updateFireButton();
+
+    // a new freeze for every level
+    freezeLeft = 0;
+    freezeUsed = false;
+    updateFreezeButton();
+
+    // every level starts with a normal-size Pingu
+    size = 0;
+    invincible = 0;
+    player.classList.remove("blink");
+    applySize();
+
+    coinsDisplay.textContent = "0";
+    levelDisplay.textContent = level;
+    message.textContent = levels[level - 1].tip || "🐧 Collect all coins and reach the door!";
+
+    nextButton.hidden = true;
+
+    // Remove old confetti
+    game.querySelectorAll(".confetti").forEach(c => c.remove());
+
+    game.className = "level" + level;
+
+    world.replaceChildren(player);
+
+    platforms = [];
+    coins = [];
+    obstacles = [];
+    movers = [];
+    spinners = [];
+    rings = [];
+    skyRings = [];
+    powerups = [];
+    walls = [];
+    switches = [];
+    boxes = [];
+    bombs = [];
+    bombCount = 0;
+    bombTimer = levels[level - 1].bombs ? levels[level - 1].bombs.every : 0;
+    pressedButton = null;
+    standingOn = null;
+    door = null;
+
+    // Ground = an <hr> (horizontal rule)
+    platforms.push({
+        el: createElement("hr", "platform ground", 0, 410, 900),
+        x: 0, y: 410, w: 900
+    });
+
+    const data = levels[level - 1];
+
+    data.platforms.forEach(p => {
+        // 4th value = how far the platform moves left/right
+        if (p[3] && PLATFORM_SPEEDS[level - 1] > 0) {
+            platforms.push(createSliderPlatform(p));
+        } else {
+            // normal platform = a real <button>
+            const el = createElement("button", "platform", p[0], p[1], p[2]);
+            el.type = "button";
+            el.tabIndex = -1;
+            el.setAttribute("aria-label", "platform");
+            platforms.push({ el: el, x: p[0], y: p[1], w: p[2] });
+        }
+    });
+
+    // <kbd> code boxes: stand on them, or hit them from below
+    (data.boxes || []).forEach(b => {
+        const el = createElement("kbd", "code-box", b[0], b[1], null, "?");
+        el.setAttribute("aria-label", "code box");
+        platforms.push({ el: el, x: b[0], y: b[1], w: BOX_SIZE });
+        boxes.push({ el: el, x: b[0], y: b[1], hit: false });
+    });
+
+    // <textarea> walls: a column of 🧱 text that blocks Pingu
+    (data.walls || []).forEach(w => {
+        const el = createElement("textarea", "wall", w[0], -300, w[1]);
+        el.readOnly = true;
+        el.tabIndex = -1;
+        el.setAttribute("aria-label", "wall");
+        el.value = "🧱\n".repeat(40);
+        walls.push({ el: el, open: false, box: { x: w[0], y: -300, width: w[1], height: 710 } });
+    });
+
+    // <input type="checkbox"> switches: Pingu touches one to open its wall
+    (data.switches || []).forEach(s => {
+        const el = createElement("input", "switch", s[0], s[1], null);
+        el.type = "checkbox";
+        el.tabIndex = -1;
+        el.setAttribute("aria-label", "switch");
+        switches.push({ el: el, wall: walls[s[2]], box: { x: s[0], y: s[1], width: 26, height: 26 } });
+    });
+
+    data.coins.forEach(c => {
+        coins.push(
+            createElement("span", "coin", c[0], c[1], null, "🪙")
+        );
+    });
+
+    data.obstacles.forEach((o, i) => {
+        const onGround = o[1] === 368;
+        let min = o[0] - (onGround ? 30 + level * 10 : 25);
+        let max = o[0] + (onGround ? 30 + level * 10 : 25);
+
+        if (onGround) {
+            // stay away from Pingu's start and from the door
+            min = Math.max(100, min);
+            max = Math.min(810, max);
+
+            // obstacles after a fire ring never enter it
+            (data.rings || []).forEach(r => {
+                if (o[0] > r[0]) min = Math.max(min, r[0] + 45);
+            });
+        } else {
+            // obstacle on a platform: never leave that platform
+            const p = data.platforms.find(p =>
+                o[1] === p[1] - 42 && o[0] >= p[0] && o[0] <= p[0] + p[2]
+            );
+            if (p) {
+                min = Math.max(p[0], min);
+                max = Math.min(p[0] + p[2] - 38, max);
+            }
+        }
+
+        obstacles.push({
+            el: createElement("div", "obstacle", o[0], o[1], null, o[2]),
+            x: o[0],
+            speed: o[3] ? OBSTACLE_SPEEDS[level - 1] : 0,
+            dir: i % 2 === 0 ? 1 : -1,
+            min: min,
+            max: max
+        });
+    });
+
+    // Coins sitting on a moving platform travel with it
+    movers.forEach(m => {
+        m.carry = coins.filter(c =>
+            c.offsetTop === m.y - 40 &&
+            c.offsetLeft >= m.x && c.offsetLeft <= m.x + m.w
+        );
+    });
+
+    // Fire spinners: [pivotX, pivotY, number of fireballs]
+    (data.spinners || []).forEach(s => {
+        const balls = [];
+        for (let i = 0; i < s[2]; i++) {
+            balls.push({
+                el: createElement("div", "fireball", 0, 0, null, "🔥"),
+                dist: i * 28, x: 0, y: 0
+            });
+        }
+        spinners.push({ cx: s[0], cy: s[1], angle: 0, balls: balls });
+    });
+    rotateSpinners(0);
+
+    // Fire rings: [centerX, groundY, height]
+    // Walk through the middle, don't touch the burning top
+    (data.rings || []).forEach(r => {
+        const top = r[1] - r[2];
+        const el = createElement("div", "fire-ring", r[0] - 20, top, null, "");
+        el.style.height = r[2] + "px";
+
+        rings.push({
+            el: el,
+            box: { x: r[0] - 14, y: top, width: 28, height: 36 }
+        });
+    });
+
+    // Flying fire rings: [centerX, top, height]
+    // Fire burns at the top and the bottom, the middle is safe
+    (data.skyRings || []).forEach(r => {
+        const el = createElement("div", "fire-ring sky-ring", r[0] - 20, r[1], null, "");
+        el.style.height = r[2] + "px";
+
+        skyRings.push({
+            el: el,
+            cx: r[0],
+            passed: false,
+            top: { x: r[0] - 4, y: r[1], width: 8, height: 10 },
+            bottom: { x: r[0] - 4, y: r[1] + r[2] - 10, width: 8, height: 10 },
+            openTop: r[1] + 10,
+            openBottom: r[1] + r[2] - 10
+        });
+    });
+
+    // Size power-ups: [x, y, "grow" or "shrink"]
+    (data.powerups || []).forEach(p => {
+        const el = createElement("span", "powerup " + p[2], p[0], p[1], null,
+            p[2] === "grow" ? "🐟" : "🧪");
+        powerups.push({ el: el, type: p[2] });
+    });
+
+    // Door
+    // Door = a real link <a>
+    door = createElement("a", "", 850, 355, null, "🚪");
+    door.id = "door";
+    door.href = "#";
+    door.tabIndex = -1;
+    door.setAttribute("aria-label", "exit door");
+    door.addEventListener("click", e => e.preventDefault());
+
+    player.style.left = x + "px";
+    player.style.top = y + "px";
+
+    resizeWorld();
+}
+
+// ================================
+// 7. COLLISION DETECTION
+// ================================
+
+function collision(a, b) {
+    return (
+        a.x < b.x + b.width &&
+        a.x + a.width > b.x &&
+        a.y < b.y + b.height &&
+        a.y + a.height > b.y
+    );
+}
+
+function getPlayerBox() {
+    const s = SIZES[size];
+    return {
+        x: x + 5 * s,
+        y: y + 5 * s,
+        width: pw - 10 * s,
+        height: ph - 10 * s
+    };
+}
+
+// ================================
+// 7b. SIZE (big / normal / small)
+// ================================
+
+// Resize Pingu but keep his feet on the same spot
+function setSize(newSize) {
+    const bottom = y + ph;
+    const middle = x + pw / 2;
+
+    size = newSize;
+    applySize();
+
+    x = Math.max(0, Math.min(WORLD_WIDTH - pw, middle - pw / 2));
+    y = bottom - ph;
+    player.style.left = x + "px";
+    player.style.top = y + "px";
+}
+
+function applySize() {
+    const s = SIZES[size];
+    pw = PLAYER_WIDTH * s;
+    ph = PLAYER_HEIGHT * s;
+
+    player.style.width = pw + "px";
+    player.style.height = ph + "px";
+    player.style.fontSize = (42 * s) + "px";
+    player.style.lineHeight = ph + "px";
+
+    if (sizeMeter) sizeMeter.value = size + 1;
+}
+
+function collectPowerups(playerBox) {
+    powerups = powerups.filter(p => {
+        if (!collision(playerBox, getElementBox(p.el))) return true;
+
+        p.el.remove();
+
+        if (p.type === "grow") {
+            if (size < 1) {
+                setSize(size + 1);
+                sounds.grow();
+                message.textContent = size === 1
+                    ? "🐟 Yum! Pingu is BIG! He can survive one hit 💪"
+                    : "🐟 Yum! Pingu is back to normal size!";
+            } else {
+                message.textContent = "🐟 Pingu is already BIG!";
+            }
+        } else {
+            if (size > -1) {
+                setSize(size - 1);
+                sounds.shrink();
+                message.textContent = size === -1
+                    ? "🧪 Pingu is tiny! Easier to dodge things 🐧"
+                    : "🧪 Pingu is back to normal size!";
+            } else {
+                message.textContent = "🧪 Pingu is already tiny!";
+            }
+        }
+
+        score += 5;
+        scoreDisplay.textContent = score;
+        return false;
+    });
+}
+
+// Pingu got hit: a BIG Pingu only loses his size, otherwise game over
+function hurt(text) {
+    if (invincible > 0) return false;
+
+    shake();
+
+    if (size === 1) {
+        setSize(0);
+        invincible = 90; // 1.5 seconds of safety
+        player.classList.add("blink");
+        sounds.shrink();
+        message.textContent = "💪 Phew! Big Pingu got hit and is normal size again!";
+        return false;
+    }
+
+    finished = true;
+    keys.left = false;
+    keys.right = false;
+    sounds.lose();
+    message.textContent = text;
+    return true;
+}
+
+function getElementBox(element) {
+    return {
+        x: element.offsetLeft,
+        y: element.offsetTop,
+        width: element.offsetWidth,
+        height: element.offsetHeight
+    };
+}
+
+// ================================
+// 8. JUMP
+// ================================
+
+function jump() {
+    if (finished) return;
+
+    if (onGround) {
+        velocityY = JUMP_POWER;
+        onGround = false;
+        sounds.jump();
+    } else if (canDoubleJump) {
+        // second jump in the air
+        canDoubleJump = false;
+        velocityY = DOUBLE_JUMP_POWER;
+        sounds.doubleJump();
+        burst(x + pw / 2, y + ph, "💨", 3);
+    }
+}
+
+// ================================
+// 8c. SNOWBALLS
+// ================================
+
+function fire() {
+    if (finished || ammo <= 0 || snowball) return;
+
+    ammo--;
+    updateFireButton();
+    sounds.throw();
+
+    const el = createElement("span", "snowball", 0, 0, null, "❄️");
+    snowball = {
+        el: el,
+        dir: facing,
+        x: facing > 0 ? x + pw - 6 : x - 14,
+        y: y + ph * 0.3,
+        travelled: 0
+    };
+    placeSnowball();
+}
+
+function placeSnowball() {
+    snowball.el.style.left = snowball.x + "px";
+    snowball.el.style.top = snowball.y + "px";
+}
+
+function removeSnowball() {
+    if (!snowball) return;
+    snowball.el.remove();
+    snowball = null;
+}
+
+function moveSnowball() {
+    if (!snowball) return;
+
+    snowball.x += SNOWBALL_SPEED * snowball.dir;
+    snowball.travelled += SNOWBALL_SPEED;
+    placeSnowball();
+
+    const box = { x: snowball.x, y: snowball.y, width: 20, height: 20 };
+
+    // hit an enemy: it disappears!
+    for (let i = 0; i < obstacles.length; i++) {
+        const o = obstacles[i];
+        if (collision(box, getElementBox(o.el))) {
+            const ex = o.x + 19, ey = o.el.offsetTop + 21;
+            const wasFire = o.el.textContent === "🔥";
+
+            o.el.remove();
+            obstacles.splice(i, 1);
+            removeSnowball();
+
+            score += ENEMY_BONUS;
+            scoreDisplay.textContent = score;
+            burst(ex, ey, wasFire ? "💧" : "❄️", 7);
+            popText(ex, ey - 20, "+" + ENEMY_BONUS);
+            sounds.pop();
+            message.textContent = wasFire
+                ? "💧 Splash! The snowball put out the fire!"
+                : "❄️ POW! Enemy destroyed! +" + ENEMY_BONUS;
+            return;
+        }
+    }
+
+    // hit a bomb: defused!
+    for (let i = 0; i < bombs.length; i++) {
+        const bomb = bombs[i];
+        if (bomb.state !== "boom" && collision(box, bombBox(bomb))) {
+            bomb.el.remove();
+            bombs.splice(i, 1);
+            removeSnowball();
+
+            score += 10;
+            scoreDisplay.textContent = score;
+            burst(bomb.x + 15, bomb.y + 15, "💨", 6);
+            popText(bomb.x + 15, bomb.y - 15, "+10");
+            sounds.pop();
+            message.textContent = "💨 Bomb defused! +10";
+            return;
+        }
+    }
+
+    // a closed wall stops the snowball
+    if (walls.some(w => !w.open && collision(box, w.box))) {
+        burst(snowball.x + 10, snowball.y + 10, "❄️", 4);
+        removeSnowball();
+        return;
+    }
+
+    if (snowball.x < -30 || snowball.x > WORLD_WIDTH + 10 || snowball.travelled > 520) {
+        removeSnowball();
+    }
+}
+
+function updateFireButton() {
+    if (!fireButton) return;
+    fireButton.textContent = "❄️ x" + ammo;
+    fireButton.disabled = ammo <= 0;
+}
+
+// ================================
+// 8d. EFFECTS (particles, +points, shake)
+// ================================
+
+function burst(cx, cy, emoji, count) {
+    for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + Math.random() * 0.6;
+        const dist = 25 + Math.random() * 25;
+        const p = createElement("span", "particle", cx - 8, cy - 8, null, emoji);
+        p.style.setProperty("--dx", Math.cos(angle) * dist + "px");
+        p.style.setProperty("--dy", Math.sin(angle) * dist + "px");
+        p.addEventListener("animationend", () => p.remove());
+    }
+}
+
+function popText(cx, cy, text) {
+    const p = createElement("span", "pop-text", cx - 20, cy, null, text);
+    p.addEventListener("animationend", () => p.remove());
+}
+
+function shake() {
+    game.classList.remove("shake");
+    void game.offsetWidth; // restart the animation
+    game.classList.add("shake");
+}
+
+// ================================
+// 8b. FREEZE
+// ================================
+
+function freeze() {
+    if (finished || freezeUsed) return;
+
+    freezeUsed = true;
+    freezeLeft = FREEZE_FRAMES;
+    game.classList.add("frozen");
+    sounds.freeze();
+    message.textContent = "🧊 STOP! Everything is frozen for 4 seconds!";
+    updateFreezeButton();
+}
+
+function updateFreezeButton() {
+    if (!freezeButton) return;
+
+    if (freezeLeft > 0) {
+        freezeButton.textContent = "🧊 " + Math.ceil(freezeLeft / 60) + "s";
+    } else {
+        freezeButton.textContent = freezeUsed ? "🧊 Used" : "🧊 STOP";
+    }
+    freezeButton.disabled = freezeUsed && freezeLeft === 0;
+    if (freezeBar) freezeBar.value = freezeUsed ? freezeLeft : FREEZE_FRAMES;
+}
+
+// ================================
+// 9. KEYBOARD CONTROLS
+// ================================
+
+document.addEventListener("keydown", function (e) {
+    if (["ArrowRight", "ArrowLeft", "ArrowUp", "Space"].includes(e.code)) {
+        e.preventDefault();
+    }
+
+    if (e.code === "ArrowRight" || e.code === "KeyD") {
+        keys.right = true;
+    }
+
+    if (e.code === "ArrowLeft" || e.code === "KeyA") {
+        keys.left = true;
+    }
+
+    if ((e.code === "Space" || e.code === "ArrowUp" || e.code === "KeyW") && !e.repeat) {
+        jump();
+    }
+
+    if ((e.code === "KeyX" || e.code === "KeyK") && !e.repeat) {
+        fire();
+    }
+
+    if (e.code === "KeyF" && !e.repeat) {
+        freeze();
+    }
+});
+
+document.addEventListener("keyup", function (e) {
+    // Stop Space from "clicking" a focused button
+    if (e.code === "Space") {
+        e.preventDefault();
+    }
+
+    if (e.code === "ArrowRight" || e.code === "KeyD") {
+        keys.right = false;
+    }
+
+    if (e.code === "ArrowLeft" || e.code === "KeyA") {
+        keys.left = false;
+    }
+});
+
+window.addEventListener("blur", function () {
+    keys.left = false;
+    keys.right = false;
+});
+
+// ================================
+// 10. BUTTON CONTROLS
+// ================================
+
+function holdButton(button, direction) {
+    button.addEventListener("pointerdown", function (e) {
+        e.preventDefault();
+        keys[direction] = true;
+    });
+
+    button.addEventListener("pointerup", function () {
+        keys[direction] = false;
+    });
+
+    button.addEventListener("pointerleave", function () {
+        keys[direction] = false;
+    });
+
+    button.addEventListener("pointercancel", function () {
+        keys[direction] = false;
+    });
+}
+
+holdButton(leftButton, "left");
+holdButton(rightButton, "right");
+
+jumpButton.addEventListener("pointerdown", function (e) {
+    e.preventDefault();
+    jump();
+});
+
+if (fireButton) {
+    fireButton.addEventListener("pointerdown", function (e) {
+        e.preventDefault();
+        fire();
+    });
+}
+
+if (freezeButton) {
+    freezeButton.addEventListener("pointerdown", function (e) {
+        e.preventDefault();
+        freeze();
+    });
+}
+
+// ================================
+// 11. COLLECT COINS
+// ================================
+
+function collectCoins(playerBox) {
+    coins = coins.filter(coin => {
+        const coinBox = getElementBox(coin);
+
+        if (collision(playerBox, coinBox)) {
+            coin.remove();
+            burst(coinBox.x + 15, coinBox.y + 15, "✨", 6);
+            popText(coinBox.x + 15, coinBox.y - 10, "+10");
+
+            collected++;
+            score += 10;
+            sounds.coin();
+
+            scoreDisplay.textContent = score;
+            coinsDisplay.textContent = collected;
+
+            message.textContent =
+                "⭐ Great! " + collected + " / 4 coins collected!";
+
+            return false;
+        }
+
+        return true;
+    });
+}
+
+// ================================
+// 12. CHECK OBSTACLES
+// ================================
+
+function checkObstacles(playerBox) {
+    for (const obstacle of obstacles) {
+        if (collision(playerBox, getElementBox(obstacle.el))) {
+            return hurt("💥 Oh no! Press Retry!");
+        }
+    }
+
+    return false;
+}
+
+// ================================
+// 13. CELEBRATION
+// ================================
+
+function celebrate() {
+    game.classList.add("celebrate");
+
+    const colors = [
+        "red", "blue", "yellow", "green",
+        "purple", "orange", "pink", "cyan"
+    ];
+
+    for (let i = 0; i < 80; i++) {
+        const piece = document.createElement("span");
+
+        piece.className = "confetti";
+        piece.style.left = Math.random() * 100 + "%";
+        piece.style.backgroundColor =
+            colors[Math.floor(Math.random() * colors.length)];
+        piece.style.animationDelay = Math.random() * 1.5 + "s";
+
+        game.appendChild(piece);
+    }
+}
+
+// ================================
+// 14. WIN LEVEL
+// ================================
+
+function winLevel() {
+    if (finished) return;
+
+    finished = true;
+
+    keys.left = false;
+    keys.right = false;
+
+    score += 50;
+    scoreDisplay.textContent = score;
+
+    celebrate();
+    sounds.win();
+
+    if (level < 5) {
+        message.textContent = "🎉 LEVEL " + level + " COMPLETED!";
+        nextButton.hidden = false;
+    } else {
+        gameComplete = true;
+        message.textContent = "🏆 YOU COMPLETED ALL 5 LEVELS! 🐧🎉";
+    }
+}
+
+// ================================
+// 15. GAME UPDATE
+// ================================
+
+function checkRings(playerBox) {
+    for (const r of rings) {
+        if (collision(playerBox, r.box)) {
+            return hurt("🔥 Pingu touched the fire ring! Press Retry!");
+        }
+    }
+
+    return false;
+}
+
+function checkSkyRings() {
+    // smaller box for the rings, so only a real touch of the fire burns
+    const box = { x: x + pw * 0.23, y: y + ph * 0.21, width: pw * 0.55, height: ph * 0.58 };
+
+    for (const r of skyRings) {
+        if (collision(box, r.top) || collision(box, r.bottom)) {
+            if (hurt("🔥 Pingu hit the flames! Jump through the middle! Press Retry!")) return true;
+            continue;
+        }
+
+        // Pingu's middle crossed the ring's middle, inside the opening
+        const middle = box.x + box.width / 2;
+        if (!r.passed && Math.abs(middle - r.cx) <= 4 &&
+            box.y >= r.openTop && box.y + box.height <= r.openBottom) {
+            r.passed = true;
+            r.el.classList.add("passed");
+            score += SKY_RING_BONUS;
+            scoreDisplay.textContent = score;
+            sounds.ring();
+            message.textContent = "🔥🐧 WOW! Through the fire ring! +" + SKY_RING_BONUS;
+        }
+    }
+
+    return false;
+}
+
+// ---------- SLIDER PLATFORMS ----------
+// A moving platform is an <input type="range">: its thumb IS the platform.
+// It moves by itself, and the player can grab and drag it.
+const SLIDER_STEPS = 1000;
+
+function createSliderPlatform(p) {
+    const min = p[0] - p[3];
+    const max = p[0] + p[3];
+
+    const el = createElement("input", "platform slider", min, p[1], max - min + p[2]);
+    el.type = "range";
+    el.min = 0;
+    el.max = SLIDER_STEPS;
+    el.step = 1;
+    el.style.setProperty("--thumb", p[2] + "px");
+    el.setAttribute("aria-label", "moving platform");
+
+    const plat = { el: el, x: p[0], y: p[1], w: p[2] };
+    const m = {
+        el: el, plat: plat, x: p[0], y: p[1], w: p[2], carry: [],
+        dir: movers.length % 2 === 0 ? 1 : -1,
+        min: min, max: max, held: false
+    };
+    el.value = (p[0] - min) / (max - min) * SLIDER_STEPS;
+
+    el.addEventListener("pointerdown", () => { m.held = true; });
+    el.addEventListener("input", () => {
+        setMoverX(m, min + el.value / SLIDER_STEPS * (max - min));
+    });
+
+    movers.push(m);
+    return plat;
+}
+
+function setMoverX(m, newX) {
+    const dx = newX - m.x;
+    m.x = newX;
+    m.plat.x = newX;
+
+    for (const coin of m.carry) {
+        coin.style.left = (parseFloat(coin.style.left) + dx) + "px";
+    }
+
+    // Carry Pingu if he is standing on this platform
+    if (standingOn === m.plat) {
+        x = Math.max(0, Math.min(WORLD_WIDTH - pw, x + dx));
+        player.style.left = x + "px";
+    }
+}
+
+// let go of a slider anywhere on the page
+["pointerup", "pointercancel"].forEach(name => {
+    window.addEventListener(name, () => {
+        for (const m of movers) {
+            if (m.held) { m.held = false; m.el.blur(); }
+        }
+    });
+});
+
+function movePlatforms() {
+    for (const m of movers) {
+        if (m.held) continue; // the player is dragging it
+
+        let nx = m.x + PLATFORM_SPEEDS[level - 1] * m.dir;
+        if (nx >= m.max) { nx = m.max; m.dir = -1; }
+        if (nx <= m.min) { nx = m.min; m.dir = 1; }
+
+        setMoverX(m, nx);
+        m.el.value = (nx - m.min) / (m.max - m.min) * SLIDER_STEPS;
+    }
+}
+
+// ---------- CHECKBOX SWITCHES + TEXTAREA WALLS ----------
+function checkSwitches(playerBox) {
+    for (const s of switches) {
+        if (!s.el.checked && collision(playerBox, s.box)) {
+            s.el.checked = true;
+            if (s.wall) {
+                s.wall.open = true;
+                s.wall.el.classList.add("open");
+            }
+            sounds.grow();
+            message.textContent = "☑️ Switch ON! The wall is open!";
+        }
+    }
+}
+
+function hitBox(b) {
+    const lang = LANGUAGES[languageIndex % LANGUAGES.length];
+    languageIndex++;
+
+    // the box jumps a little
+    b.el.classList.remove("bump");
+    void b.el.offsetWidth;
+    b.el.classList.add("bump");
+    b.el.addEventListener("animationend", () => b.el.classList.remove("bump"), { once: true });
+
+    // the language name comes out of the box, written in a <code> tag
+    const label = createElement("code", "lang-pop", b.x + BOX_SIZE / 2, b.y - 30, null, lang.name);
+    label.style.background = lang.bg;
+    label.style.color = lang.fg;
+    label.addEventListener("animationend", () => label.remove());
+
+    sounds.box();
+    message.textContent = "💻 " + lang.name + "!";
+
+    if (!b.hit) {
+        b.hit = true;
+        score += BOX_BONUS;
+        scoreDisplay.textContent = score;
+        popText(b.x + BOX_SIZE / 2, b.y - 50, "+" + BOX_BONUS);
+    }
+}
+
+// ---------- BOMBS ----------
+function spawnBomb() {
+    const cfg = levels[level - 1].bombs;
+
+    // one bomb above Pingu, the next one on a fixed spot
+    let bx = bombCount % 2 === 0
+        ? x + pw / 2 - BOMB_SIZE / 2
+        : cfg.spots[Math.floor(bombCount / 2) % cfg.spots.length];
+    bombCount++;
+
+    bx = Math.max(10, Math.min(790, bx));
+
+    // never drop a bomb into a closed wall
+    for (const w of walls) {
+        if (!w.open && bx + BOMB_SIZE > w.box.x - 10 && bx < w.box.x + w.box.width + 10) {
+            bx = w.box.x - BOMB_SIZE - 14;
+        }
+    }
+
+    const el = createElement("span", "bomb", bx, -40, null, "💣");
+    const timer = document.createElement("time");
+    timer.textContent = "3";
+    el.appendChild(timer);
+
+    bombs.push({ el: el, timer: timer, x: bx, y: -40, vy: 0, landed: false, fuse: BOMB_FUSE, state: "live" });
+    sounds.bombDrop();
+}
+
+function bombBox(b) {
+    return { x: b.x + 4, y: b.y + 4, width: BOMB_SIZE - 8, height: BOMB_SIZE - 8 };
+}
+
+// returns true when Pingu lost because of an explosion
+function updateBombs() {
+    const cfg = levels[level - 1].bombs;
+    if (!cfg) return false;
+
+    bombTimer--;
+    if (bombTimer <= 0) {
+        bombTimer = cfg.every;
+        if (bombs.filter(b => b.state !== "boom").length < MAX_BOMBS) spawnBomb();
+    }
+
+    for (const b of bombs.slice()) {
+        if (b.state === "boom") {
+            b.life--;
+            if (b.life <= 0) {
+                b.el.remove();
+                bombs.splice(bombs.indexOf(b), 1);
+            }
+            continue;
+        }
+
+        // fall and land on platforms, boxes or the ground
+        const prevBottom = b.y + BOMB_SIZE;
+        b.vy = Math.min(b.vy + 0.35, 9);
+        b.y += b.vy;
+
+        for (const p of platforms) {
+            if (b.x + BOMB_SIZE > p.x + 4 && b.x < p.x + p.w - 4 &&
+                prevBottom <= p.y + 1 && b.y + BOMB_SIZE >= p.y) {
+                if (!b.landed) burst(b.x + 15, p.y - 2, "💨", 2);
+                b.y = p.y - BOMB_SIZE;
+                b.vy = 0;
+                b.landed = true;
+            }
+        }
+
+        b.el.style.left = b.x + "px";
+        b.el.style.top = b.y + "px";
+
+        if (b.y > WORLD_HEIGHT) {
+            b.el.remove();
+            bombs.splice(bombs.indexOf(b), 1);
+            continue;
+        }
+
+        // countdown 3, 2, 1 ... BOOM
+        if (b.landed) {
+            b.fuse--;
+            b.timer.textContent = Math.ceil(b.fuse / 30);
+            if (b.fuse < 45) b.el.classList.add("blink");
+            if (b.fuse % 15 === 0) sounds.tick();
+            if (b.fuse <= 0 && explode(b)) return true;
+        }
+    }
+
+    return false;
+}
+
+// returns true when the blast got Pingu
+function explode(b) {
+    const cx = b.x + BOMB_SIZE / 2;
+    const cy = b.y + BOMB_SIZE / 2;
+
+    b.state = "boom";
+    b.life = 36;
+    b.el.classList.remove("blink");
+    b.el.classList.add("boom");
+    b.el.textContent = "💥";
+
+    sounds.boom();
+    shake();
+    burst(cx, cy, "🔥", 8);
+
+    const blast = { x: cx - 55, y: cy - 50, width: 110, height: 90 };
+
+    // the blast also destroys enemies
+    obstacles = obstacles.filter(o => {
+        if (collision(blast, getElementBox(o.el))) {
+            burst(o.x + 19, o.el.offsetTop + 21, "💨", 4);
+            o.el.remove();
+            return false;
+        }
+        return true;
+    });
+
+    if (collision(getPlayerBox(), blast)) {
+        return hurt("💣 BOOM! Pingu got blown up! Press Retry!");
+    }
+    return false;
+}
+
+// touching a bomb makes it explode right away
+function checkBombs(playerBox) {
+    for (const b of bombs) {
+        if (b.state !== "boom" && collision(playerBox, bombBox(b))) {
+            if (explode(b)) return true;
+        }
+    }
+    return false;
+}
+
+function blockedByWall() {
+    const box = getPlayerBox();
+    return walls.some(w => !w.open && collision(box, w.box));
+}
+
+// <button> platforms look pressed while Pingu stands on them
+function pressButtons() {
+    const now = standingOn && standingOn.el.tagName === "BUTTON" ? standingOn.el : null;
+    if (now === pressedButton) return;
+
+    if (pressedButton) pressedButton.classList.remove("pressed");
+    if (now) {
+        now.classList.add("pressed");
+        tone(1400, 0.03, "square", 0.03);
+    }
+    pressedButton = now;
+}
+
+function rotateSpinners(step) {
+    for (const s of spinners) {
+        s.angle += step;
+
+        for (const b of s.balls) {
+            b.x = s.cx + Math.cos(s.angle) * b.dist;
+            b.y = s.cy + Math.sin(s.angle) * b.dist;
+            b.el.style.left = (b.x - 13) + "px";
+            b.el.style.top = (b.y - 13) + "px";
+        }
+    }
+}
+
+function checkSpinners(playerBox) {
+    for (const s of spinners) {
+        for (const b of s.balls) {
+            const ballBox = { x: b.x - 9, y: b.y - 9, width: 18, height: 18 };
+
+            if (collision(playerBox, ballBox)) {
+                return hurt("🔥 Pingu got burned! Press Retry!");
+            }
+        }
+    }
+
+    return false;
+}
+
+function moveObstacles() {
+    for (const o of obstacles) {
+        o.x += o.speed * o.dir;
+
+        if (o.x >= o.max) { o.x = o.max; o.dir = -1; }
+        if (o.x <= o.min) { o.x = o.min; o.dir = 1; }
+
+        o.el.style.left = o.x + "px";
+    }
+}
+
+function update() {
+    if (finished) return;
+
+    if (freezeLeft > 0) {
+        // frozen: obstacles, platforms and fireballs stay where they are
+        freezeLeft--;
+        if (freezeBar) freezeBar.value = freezeLeft;
+        if (freezeLeft % 60 === 0) updateFreezeButton();
+
+        if (freezeLeft === 0) {
+            game.classList.remove("frozen");
+            message.textContent = "▶️ Everything is moving again!";
+        }
+    } else {
+        moveObstacles();
+        movePlatforms();
+        rotateSpinners(SPINNER_SPEED);
+        if (updateBombs()) return;
+    }
+
+    if (invincible > 0) {
+        invincible--;
+        if (invincible === 0) player.classList.remove("blink");
+    }
+
+    // Horizontal movement (walls push Pingu back)
+    const oldX = x;
+    if (keys.right) x += SPEED;
+    if (keys.left) x -= SPEED;
+
+    // Pingu looks where he walks
+    const newFacing = keys.right && !keys.left ? 1 : keys.left && !keys.right ? -1 : facing;
+    if (newFacing !== facing) {
+        facing = newFacing;
+        player.style.transform = facing < 0 ? "scaleX(-1)" : "";
+    }
+
+    x = Math.max(0, Math.min(WORLD_WIDTH - pw, x));
+    if (blockedByWall()) x = oldX;
+
+    const previousBottom = y + ph;
+    const wasOnGround = onGround;
+    const fallSpeed = velocityY;
+
+    // Gravity
+    const previousTop = y;
+    velocityY += GRAVITY;
+    y += velocityY;
+
+    // Head bump: jumping into a code box from below
+    if (velocityY < 0) {
+        for (const b of boxes) {
+            const boxBottom = b.y + BOX_SIZE;
+            if (x + pw > b.x + 6 && x < b.x + BOX_SIZE - 6 &&
+                previousTop >= boxBottom - 1 && y < boxBottom) {
+                y = boxBottom;
+                velocityY = 0;
+                hitBox(b);
+                break;
+            }
+        }
+    }
+
+    onGround = false;
+    standingOn = null;
+
+    // Platform landing
+    for (const platform of platforms) {
+        const px = platform.x;
+        const py = platform.y;
+        const platformWidth = platform.w;
+
+        const horizontalOverlap =
+            x + pw > px + 5 &&
+            x < px + platformWidth - 5;
+
+        const landing =
+            velocityY >= 0 &&
+            previousBottom <= py + 5 &&
+            y + ph >= py;
+
+        if (horizontalOverlap && landing) {
+            y = py - ph;
+            velocityY = 0;
+            onGround = true;
+            standingOn = platform;
+        }
+    }
+
+    if (onGround) {
+        canDoubleJump = true;
+        // dust when Pingu lands hard
+        if (!wasOnGround && fallSpeed > 9) burst(x + pw / 2, y + ph - 4, "💨", 3);
+    }
+
+    moveSnowball();
+
+    player.style.left = x + "px";
+    player.style.top = y + "px";
+
+    const playerBox = getPlayerBox();
+
+    pressButtons();
+    collectCoins(playerBox);
+    collectPowerups(playerBox);
+    checkSwitches(playerBox);
+
+    if (checkObstacles(playerBox) || checkSpinners(playerBox) ||
+        checkRings(playerBox) || checkSkyRings() || checkBombs(playerBox)) return;
+
+    // Falling
+    if (y > WORLD_HEIGHT) {
+        shake();
+        finished = true;
+        sounds.lose();
+        message.textContent = "🐧 Pingu fell! Press Retry!";
+        return;
+    }
+
+    // Reach door after collecting all coins
+    if (
+        collected === 4 &&
+        door &&
+        collision(playerBox, getElementBox(door))
+    ) {
+        winLevel();
+    }
+}
+
+// ================================
+// 16. GAME LOOP (fixed timestep)
+// ================================
+
+let lastTime = 0;
+let accumulator = 0;
+
+function gameLoop(time) {
+    if (!lastTime) lastTime = time;
+
+    // Cap delta so the game doesn't "jump" after switching tabs
+    accumulator += Math.min(time - lastTime, 100);
+    lastTime = time;
+
+    while (accumulator >= STEP) {
+        update();
+        accumulator -= STEP;
+    }
+
+    requestAnimationFrame(gameLoop);
+}
+
+// ================================
+// 17. NEXT LEVEL BUTTON
+// ================================
+
+nextButton.addEventListener("click", function () {
+    if (level < 5 && finished) {
+        level++;
+        loadLevel();
+    }
+    nextButton.blur();
+});
+
+// ================================
+// 18. RESTART BUTTON
+// ================================
+
+restartButton.addEventListener("click", function () {
+    if (gameComplete) {
+        // finished the whole game: start again from level 1
+        level = 1;
+        score = 0;
+        gameComplete = false;
+    } else {
+        // same level again, keep the points from the earlier levels
+        score = levelStartScore;
+    }
+
+    scoreDisplay.textContent = score;
+
+    loadLevel();
+    restartButton.blur();
+});
+
+// ================================
+// 19. START GAME
+// ================================
+
+if (PINGU_IMAGE) {
+    const img = document.createElement("img");
+    img.src = PINGU_IMAGE;
+    img.alt = "Pingu";
+    player.replaceChildren(img);
+}
+
+scoreDisplay.textContent = "0";
+
+loadLevel();
+requestAnimationFrame(gameLoop);
+
+// ================================
+// 20. THEME (day / night)
+// ================================
+
+const dayButton = document.getElementById("dayBtn");
+const nightButton = document.getElementById("nightBtn");
+
+function setTheme(theme) {
+    document.body.classList.toggle("day", theme === "day");
+    dayButton.classList.toggle("active", theme === "day");
+    nightButton.classList.toggle("active", theme !== "day");
+
+    try {
+        localStorage.setItem("pinguTheme", theme);
+    } catch (e) {
+        // storage not available: the theme just won't be remembered
+    }
+}
+
+if (dayButton && nightButton) {
+    dayButton.addEventListener("click", function () {
+        setTheme("day");
+        dayButton.blur();
+    });
+
+    nightButton.addEventListener("click", function () {
+        setTheme("night");
+        nightButton.blur();
+    });
+
+    let savedTheme = "night";
+    try {
+        savedTheme = localStorage.getItem("pinguTheme") || "night";
+    } catch (e) {}
+
+    setTheme(savedTheme);
+}
+
+// ================================
+// 21. SOUND (effects + music)
+// ================================
+
+const soundButton = document.getElementById("soundBtn");
+
+let soundOn = true;
+try {
+    soundOn = localStorage.getItem("pinguSound") !== "off";
+} catch (e) {}
+
+let audioCtx = null;
+
+function getAudio() {
+    if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return null;
+        audioCtx = new AudioContextClass();
+    }
+
+    if (audioCtx.state === "suspended") audioCtx.resume();
+
+    return audioCtx;
+}
+
+function tone(freq, duration, type, volume, delay, slideTo) {
+    if (!soundOn) return;
+
+    const ctx = getAudio();
+    if (!ctx) return;
+
+    const t = ctx.currentTime + (delay || 0);
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+
+    osc.type = type || "square";
+    osc.frequency.setValueAtTime(freq, t);
+
+    if (slideTo) {
+        osc.frequency.exponentialRampToValueAtTime(slideTo, t + duration);
+    }
+
+    gain.gain.setValueAtTime(volume || 0.06, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + duration);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(t);
+    osc.stop(t + duration);
+}
+
+const sounds = {
+    jump: () => tone(300, 0.18, "square", 0.05, 0, 700),
+    coin: () => {
+        tone(988, 0.08, "square", 0.06, 0);
+        tone(1319, 0.18, "square", 0.06, 0.08);
+    },
+    win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.22, "triangle", 0.1, i * 0.12)),
+    lose: () => tone(400, 0.5, "sawtooth", 0.07, 0, 80),
+    ring: () => [660, 880, 1175].forEach((f, i) => tone(f, 0.12, "square", 0.06, i * 0.07)),
+    grow: () => [392, 523, 659, 784].forEach((f, i) => tone(f, 0.1, "square", 0.06, i * 0.06)),
+    shrink: () => [784, 659, 523, 392].forEach((f, i) => tone(f, 0.1, "square", 0.06, i * 0.06)),
+    doubleJump: () => tone(500, 0.16, "square", 0.05, 0, 1100),
+    bombDrop: () => tone(1400, 0.5, "sine", 0.03, 0, 400),
+    tick: () => tone(1800, 0.03, "square", 0.03),
+    boom: () => { tone(110, 0.6, "sawtooth", 0.12, 0, 35); tone(70, 0.7, "square", 0.08, 0.02, 30); },
+    box: () => { tone(523, 0.07, "square", 0.06, 0); tone(784, 0.07, "square", 0.06, 0.06); tone(1047, 0.12, "square", 0.06, 0.12); },
+    throw: () => tone(900, 0.12, "triangle", 0.06, 0, 300),
+    pop: () => { tone(200, 0.15, "sawtooth", 0.06, 0, 60); tone(1200, 0.1, "square", 0.04, 0.05); },
+    freeze: () => [1568, 1319, 1047, 1319, 1568].forEach((f, i) => tone(f, 0.09, "triangle", 0.07, i * 0.05))
+};
+
+// Soft background music (simple repeating melody)
+const melody = [262, 330, 392, 330, 294, 349, 440, 349, 262, 330, 392, 523, 392, 330, 294, 196];
+let noteIndex = 0;
+let musicTimer = null;
+
+function startMusic() {
+    if (musicTimer) return;
+
+    musicTimer = setInterval(function () {
+        if (!soundOn || document.hidden) return;
+
+        tone(melody[noteIndex % melody.length], 0.35, "triangle", 0.03);
+        noteIndex++;
+    }, 350);
+}
+
+// Browsers only allow sound after the first click / key press
+function unlockAudio() {
+    getAudio();
+    startMusic();
+}
+
+["pointerdown", "keydown"].forEach(function (eventName) {
+    document.addEventListener(eventName, unlockAudio, { once: true });
+});
+
+function updateSoundButton() {
+    soundButton.textContent = soundOn ? "🔊 Sound: ON" : "🔇 Sound: OFF";
+    soundButton.classList.toggle("active", soundOn);
+}
+
+if (soundButton) {
+    soundButton.addEventListener("click", function () {
+        soundOn = !soundOn;
+
+        try {
+            localStorage.setItem("pinguSound", soundOn ? "on" : "off");
+        } catch (e) {}
+
+        updateSoundButton();
+
+        if (soundOn) {
+            unlockAudio();
+            sounds.coin();
+        }
+
+        soundButton.blur();
+    });
+
+    updateSoundButton();
+}
+
+// ================================
+// 22. COMPUTER SCIENCE BACKGROUND (floating code)
+// ================================
+
+(function () {
+    const tokens = [
+        "<div>", "</>", "<button>", "<input>", "{ }", "01", "1010", "0110",
+        "</html>", "if ()", "=>", "&&", "#id", ".class", "CSS", "JS",
+        "<hr>", "for (;;)", "true", "null", "[ ]", "<a>", "while", "🐧"
+    ];
+    const layer = document.createElement("div");
+    layer.id = "techBg";
+    layer.setAttribute("aria-hidden", "true");
+
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    for (let i = 0; i < 26; i++) {
+        const s = document.createElement("span");
+        const duration = 18 + Math.random() * 22;
+
+        s.textContent = tokens[i % tokens.length];
+        s.style.left = Math.random() * 96 + "%";
+        s.style.fontSize = (12 + Math.random() * 14) + "px";
+        s.style.opacity = (0.12 + Math.random() * 0.25).toFixed(2);
+
+        if (reduce) {
+            s.style.top = Math.random() * 95 + "%";
+        } else {
+            s.style.animationDuration = duration + "s";
+            s.style.animationDelay = (-Math.random() * duration) + "s";
+        }
+        layer.appendChild(s);
+    }
+
+    document.body.prepend(layer);
+})();
+
+</script>
+</body>
+</html>
